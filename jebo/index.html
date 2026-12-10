@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+    <script src="/mobile-redirect.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>뉴스 제보하기 - 조이고 뉴스</title>
@@ -40,7 +41,7 @@
     </div>
 
     <div class="report-card">
-        <div class="logo" onclick="location.href='index.html'">
+        <div class="logo" onclick="location.href='/'">
             <img src="https://i.postimg.cc/PrK5Ysh4/joygo-logo-qenyzfo8a6cul319bqetl2et0yfhgwizrrfan2szcw.png" alt="Logo">
         </div>
         <h2>뉴스 제보하기</h2>
@@ -59,7 +60,7 @@
         </div>
         
         <button class="submit-btn" id="submitBtn">제보 완료하기</button>
-        <div class="back-link" onclick="location.href='index.html'">돌아가기</div>
+        <div class="back-link" onclick="location.href='/'">돌아가기</div>
     </div>
 
     <script type="module">
@@ -89,7 +90,7 @@
         onAuthStateChanged(auth, async (user) => {
             if (!user) {
                 alert("로그인이 필요한 페이지입니다. 메인으로 이동합니다.");
-                location.href = "index.html"; 
+                location.href='/'; 
             } else {
                 try {
                     // 유저 컬렉션에서 닉네임 조회
@@ -149,7 +150,7 @@
                 });
                 
                 alert("제보가 성공적으로 완료되었습니다!");
-                location.href = "index.html"; 
+                location.href='/'; 
             } catch (e) {
                 console.error("제보 오류:", e);
                 alert("제보 중 오류가 발생했습니다. 다시 시도해 주세요.");
