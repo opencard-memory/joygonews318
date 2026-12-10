@@ -5,6 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>조이고 뉴스 - JoyGO News</title>
     <link rel="icon" type="image/png" href="https://i.postimg.cc/3wVmDtDM/daunlodeu.png">
+    <script>
+        if (location.hash.startsWith('#/news/')) {
+            location.replace(`./detail.html?id=${encodeURIComponent(location.hash.slice('#/news/'.length))}`);
+        }
+    </script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap');
         
@@ -271,25 +276,6 @@
             <div class="news-grid" id="newsGrid"></div>
         </section>
 
-        <section id="detailView">
-            <button onclick="location.hash='#'" style="cursor:pointer; background:none; border:1px solid var(--border); color:var(--text-main); padding:5px 10px; border-radius:5px;">← 뒤로가기</button>
-            <div id="detailArea"></div>
-            
-            <div class="share-section">
-                <span style="font-weight:bold; font-size:14px; margin-right:10px; align-self:center;">공유하기:</span>
-                <button class="share-btn share-copy" onclick="window.copyLink()">🔗 링크 복사</button>
-                <button class="share-btn share-tw" onclick="window.shareTwitter()">𝕏 트위터</button>
-            </div>
-
-            <div class="comment-section">
-                <h3>댓글 <span id="commentCount">0</span></h3>
-                <div class="comment-input-box">
-                    <textarea id="commentInput" class="comment-input" placeholder="로그인 후 의견을 남겨주세요." rows="3"></textarea>
-                    <button onclick="window.submitComment()" style="float:right; margin-top:10px; padding:10px 20px; background:var(--joygo-blue); color:white; border:none; border-radius:5px; cursor:pointer; font-weight:bold;">댓글 등록</button>
-                </div>
-                <div id="commentList" style="clear:both; margin-top:50px;"></div>
-            </div>
-        </section>
     </main>
 
     <div id="toast"></div>
@@ -314,9 +300,7 @@
         const provider = new GoogleAuthProvider();
 
         let allNews = [];
-        let currentNewsId = null;
         let userNickname = ""; // 전역 유저 닉네임 저장
-        let unsubscribeComments = null;
 
         // [추가] 유저 프로필 체크 및 설정 함수
         async function checkUserProfile(user) {
@@ -410,6 +394,10 @@
             themeToggle.innerText = '☀️ 라이트모드';
         }
 
+        function openNews(id) {
+            window.location.assign(`./detail.html?id=${encodeURIComponent(id)}`);
+        }
+
         window.loadNewsData = async (filterKeyword = "") => {
             const grid = document.getElementById('newsGrid');
             grid.innerHTML = '<p>뉴스를 불러오는 중입니다...</p>';
@@ -438,7 +426,7 @@
                 const readTime = calculateReadTime(news.content || "");
                 const card = document.createElement('div');
                 card.className = 'news-item';
-                card.onclick = () => location.hash = `#/news/${news.id}`;
+                card.onclick = () => openNews(news.id);
                 card.innerHTML = `
                     <div class="video-wrapper"><iframe src="https://www.youtube.com/embed/${news.youtubeId}?controls=0"></iframe></div>
                     <div class="news-info">
@@ -453,43 +441,6 @@
                 grid.appendChild(card);
             });
         }
-
-        window.showDetail = async (id) => {
-            currentNewsId = id;
-            document.getElementById('listView').style.display = 'none';
-            document.getElementById('detailView').style.display = 'block';
-            window.scrollTo(0,0);
-            const area = document.getElementById('detailArea');
-            area.innerHTML = '상세 내용을 불러오는 중...';
-            
-            const newsRef = doc(db, "news", id);
-            
-            if (!sessionStorage.getItem(`viewed_${id}`)) {
-                try {
-                    await updateDoc(newsRef, { views: increment(1) });
-                    sessionStorage.setItem(`viewed_${id}`, 'true');
-                } catch(e) { console.error("조회수 업데이트 오류:", e); }
-            }
-
-            const snap = await getDoc(newsRef);
-            if(snap.exists()) {
-                const data = snap.data();
-                const readTime = calculateReadTime(data.content || "");
-                const viewCount = data.views || 0;
-                area.innerHTML = `
-                    <h1 style="font-size:28px; margin-top:20px; line-height:1.4;">${data.title}</h1>
-                    <p style="color:var(--text-muted); font-size:13px;">작성자: ${data.author || '익명'} | ${data.createdAt ? new Date(data.createdAt.seconds*1000).toLocaleString() : ''} | 조회수 ${viewCount}회</p>
-                    <div class="detail-read-info">
-                        ✨ <b>이 기사는 읽는 데 약 ${readTime}분 정도 소요됩니다.</b> 편안하게 감상해 보세요!
-                    </div>
-                    <div class="detail-video">
-                        <iframe width="100%" height="100%" src="https://www.youtube.com/embed/${data.youtubeId}" frameborder="0" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-                    </div>
-                    <div class="detail-content">${data.content}</div>
-                `;
-                initComments(id);
-            }
-        };
 
         const searchInput = document.getElementById('searchInput');
         const autocompleteList = document.getElementById('autocompleteList');
@@ -510,7 +461,7 @@
                 item.onclick = () => {
                     searchInput.value = m.title;
                     autocompleteList.style.display = 'none';
-                    location.hash = `#/news/${m.id}`;
+                    openNews(m.id);
                 };
                 autocompleteList.appendChild(item);
             });
@@ -540,7 +491,7 @@
                     item.onclick = () => {
                         searchInput.value = m.title;
                         autocompleteList.style.display = 'none';
-                        location.hash = `#/news/${m.id}`;
+                        openNews(m.id);
                     };
                     autocompleteList.appendChild(item);
                 });
@@ -566,165 +517,24 @@
             }
         };
 
-        async function initComments(newsId) {
-            if(unsubscribeComments) unsubscribeComments();
-            const list = document.getElementById('commentList');
-            const q = query(collection(db, "news", newsId, "comments"), orderBy("createdAt", "asc"));
-            unsubscribeComments = onSnapshot(q, (snap) => {
-                document.getElementById('commentCount').innerText = snap.size;
-                list.innerHTML = '';
-                snap.docs.forEach(d => {
-                    const c = d.data();
-                    const isMyComment = auth.currentUser?.uid === c.uid;
-                    const card = document.createElement('div');
-                    card.className = 'comment-card';
-                    card.innerHTML = `
-                        <div class="comment-header">
-                            <img src="${c.userImg || 'https://via.placeholder.com/30'}" class="comment-user-img">
-                            <div>
-                                <span class="comment-name">${c.userName}</span>
-                                <span class="comment-date">${c.createdAt ? new Date(c.createdAt.seconds*1000).toLocaleString() : '방금 전'}</span>
-                            </div>
-                        </div>
-                        <div id="text-${d.id}">${c.text}</div>
-                        <div class="comment-actions">
-                            <span class="action-link" onclick="window.toggleReply('${d.id}')">답글</span>
-                            ${isMyComment ? `<span class="action-link" onclick="window.editComment('${d.id}', '${c.text.replace(/'/g, "\\'")}')">수정</span>` : ''}
-                            ${isMyComment ? `<span class="action-link red" onclick="window.deleteComment('${d.id}')">삭제</span>` : ''}
-                            <span class="action-link red" onclick="window.reportComment('${d.id}')">신고</span>
-                        </div>
-                        <div id="reply-box-${d.id}" class="reply-input-box">
-                            <textarea id="reply-input-${d.id}" class="comment-input" placeholder="답글을 남겨주세요." rows="2"></textarea>
-                            <button onclick="window.submitReply('${d.id}')" style="margin-top:5px; padding:5px 15px; background:var(--joygo-blue); color:white; border:none; border-radius:5px; cursor:pointer;">답글 등록</button>
-                        </div>
-                        <div id="replies-${d.id}" class="reply-container"></div>
-                    `;
-                    list.appendChild(card);
-                    loadReplies(newsId, d.id);
-                });
-            });
-        }
-
-        async function loadReplies(newsId, commentId) {
-            const replyList = document.getElementById(`replies-${commentId}`);
-            const q = query(collection(db, "news", newsId, "comments", commentId, "replies"), orderBy("createdAt", "asc"));
-            onSnapshot(q, (snap) => {
-                if(!replyList) return;
-                replyList.innerHTML = snap.docs.map(rd => {
-                    const r = rd.data();
-                    return `
-                        <div style="font-size:13px; margin-bottom:10px; padding:5px 0; border-bottom: 1px dashed var(--border);">
-                            <strong>${r.userName}</strong>: ${r.text} 
-                            <small style="color:gray; margin-left:5px">${r.createdAt ? new Date(r.createdAt.seconds*1000).toLocaleTimeString() : '방금 전'}</small>
-                        </div>
-                    `;
-                }).join('');
-            });
-        }
-
-        window.submitComment = async () => {
-            if(!auth.currentUser) return window.showToast("로그인이 필요합니다.");
-            if(!userNickname) return window.showToast("닉네임 설정이 필요합니다.");
-            
-            const input = document.getElementById('commentInput');
-            const text = input.value.trim();
-            if(!text) return;
-            try {
-                await addDoc(collection(db, "news", currentNewsId, "comments"), {
-                    text: text, 
-                    uid: auth.currentUser.uid, 
-                    userName: userNickname, // 설정된 닉네임 사용
-                    userImg: auth.currentUser.photoURL,
-                    createdAt: serverTimestamp()
-                });
-                input.value = '';
-                window.showToast("댓글이 등록되었습니다.");
-            } catch(e) { window.showToast("등록 실패"); }
-        };
-
-        window.submitReply = async (commentId) => {
-            if(!auth.currentUser) return window.showToast("로그인이 필요합니다.");
-            const input = document.getElementById(`reply-input-${commentId}`);
-            const text = input.value.trim();
-            if(!text) return;
-            try {
-                await addDoc(collection(db, "news", currentNewsId, "comments", commentId, "replies"), {
-                    text: text, 
-                    uid: auth.currentUser.uid, 
-                    userName: userNickname, // 설정된 닉네임 사용
-                    createdAt: serverTimestamp()
-                });
-                input.value = '';
-                window.toggleReply(commentId);
-                window.showToast("답글이 등록되었습니다.");
-            } catch(e) { window.showToast("답글 등록 실패"); }
-        };
-
-        window.deleteComment = async (id) => {
-            if(confirm("댓글을 삭제하시겠습니까?")) {
-                await deleteDoc(doc(db, "news", currentNewsId, "comments", id));
-                window.showToast("삭제되었습니다.");
-            }
-        };
-
-        window.editComment = async (id, oldText) => {
-            const newText = prompt("댓글 수정:", oldText);
-            if(newText && newText !== oldText) {
-                await updateDoc(doc(db, "news", currentNewsId, "comments", id), { text: newText });
-                window.showToast("수정되었습니다.");
-            }
-        };
-
-        window.toggleReply = (id) => {
-            const box = document.getElementById(`reply-box-${id}`);
-            if(box) box.style.display = box.style.display === 'block' ? 'none' : 'block';
-        };
-
-        window.reportComment = async (id) => {
-            if(confirm("이 댓글을 신고하시겠습니까?")) {
-                try {
-                    await addDoc(collection(db, "reports"), {
-                        commentId: id,
-                        reporterUid: auth.currentUser?.uid || 'anonymous',
-                        reason: "부적절한 콘텐츠",
-                        createdAt: serverTimestamp()
-                    });
-                    alert("신고가 접수되었습니다. 검토 후 처리하겠습니다.");
-                } catch(e) { window.showToast("신고 접수 실패"); }
-            }
-        };
-
-        window.copyLink = () => {
-            const url = window.location.href;
-            const dummy = document.createElement('input');
-            document.body.appendChild(dummy);
-            dummy.value = url; dummy.select();
-            document.execCommand('copy');
-            document.body.removeChild(dummy);
-            window.showToast("링크가 복사되었습니다!");
-        };
-
-        window.shareTwitter = () => {
-            const text = "조이고 뉴스에서 이 소식을 확인해보세요!";
-            window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(window.location.href)}`);
-        };
-
         function handleRoute() {
             const hash = window.location.hash;
-            if(hash.startsWith('#/news/')) {
-                window.showDetail(hash.replace('#/news/', ''));
-            } else if(hash.startsWith('#/search/')) {
-                document.getElementById('listView').style.display = 'block';
-                document.getElementById('detailView').style.display = 'none';
-                window.loadNewsData(decodeURIComponent(hash.replace('#/search/', '')));
+            if (hash.startsWith('#/news/')) {
+                // Keep legacy shared links working without adding an extra history entry.
+                window.location.replace(`./detail.html?id=${encodeURIComponent(hash.slice('#/news/'.length))}`);
+                return;
+            }
+            if (hash.startsWith('#/search/')) {
+                let keyword = hash.slice('#/search/'.length);
+                try { keyword = decodeURIComponent(keyword); } catch (_) {}
+                window.loadNewsData(keyword);
             } else {
-                document.getElementById('listView').style.display = 'block';
-                document.getElementById('detailView').style.display = 'none';
                 window.loadNewsData();
             }
         }
+
         window.addEventListener('hashchange', handleRoute);
-        window.addEventListener('load', handleRoute);
+        handleRoute();
 
         onAuthStateChanged(auth, (user) => {
             if(user) {
