@@ -5,14 +5,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>조이고 뉴스 - JoyGO News</title>
-    <link rel="canonical" id="canonicalLink" href="https://www.joygonews.uk/detail.html">
+    <link rel="canonical" id="canonicalLink" href="https://www.joygonews.uk/detail">
     <script>
         // 기사 주소(?id=...)에 맞춰 canonical을 갱신합니다.
+        // Cloudflare Pages가 /detail.html → /detail 로 308 이동하므로 최종 주소를 씁니다.
         (function () {
             var id = new URLSearchParams(location.search).get('id');
             if (id) {
                 document.getElementById('canonicalLink').href =
-                    'https://www.joygonews.uk/detail.html?id=' + encodeURIComponent(id);
+                    'https://www.joygonews.uk/detail?id=' + encodeURIComponent(id);
             }
         })();
     </script>
