@@ -5,6 +5,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>조이고 뉴스 - JoyGO News</title>
+    <link rel="canonical" id="canonicalLink" href="https://www.joygonews.uk/detail.html">
+    <script>
+        // 기사 주소(?id=...)에 맞춰 canonical을 갱신합니다.
+        (function () {
+            var id = new URLSearchParams(location.search).get('id');
+            if (id) {
+                document.getElementById('canonicalLink').href =
+                    'https://www.joygonews.uk/detail.html?id=' + encodeURIComponent(id);
+            }
+        })();
+    </script>
     <link rel="icon" type="image/png" href="https://i.postimg.cc/3wVmDtDM/daunlodeu.png">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap');
