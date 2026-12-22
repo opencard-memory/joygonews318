@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /account
+Disallow: /oauth
+Disallow: /leejihoonadmin
+
+Sitemap: https://www.joygonews.uk/sitemap.xml
